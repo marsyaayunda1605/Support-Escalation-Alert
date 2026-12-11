@@ -86,3 +86,7 @@ def approve(alert_id: str, approval: Approval):
 @app.get("/alerts")
 def get_alerts():
     return alerts
+
+from fastapi.staticfiles import StaticFiles
+
+app.mount("/dashboard", StaticFiles(directory="frontend", html=True), name="dashboard")

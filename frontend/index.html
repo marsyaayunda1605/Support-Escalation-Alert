@@ -1,0 +1,88 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Support Escalation Alert</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header class="header">
+        <h1>Support Escalation Alert</h1>
+        <p>Customer Support Ticket Monitoring System</p>
+    </header>
+
+    <main class="container">
+
+        <section class="summary">
+            <div class="card">
+                <h3>Total Alerts</h3>
+                <p id="totalAlerts">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Awaiting Approval</h3>
+                <p id="awaitingApproval">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Approved</h3>
+                <p id="approved">0</p>
+            </div>
+
+            <div class="card">
+                <h3>Rejected</h3>
+                <p id="rejected">0</p>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Ticket Evaluation</h2>
+
+            <form id="ticketForm">
+                <input type="text" id="ticketId"
+                    placeholder="Ticket ID" required>
+
+                <select id="ticketStatus">
+                    <option value="open">Open</option>
+                    <option value="pending">Pending</option>
+                    <option value="resolved">Resolved</option>
+                    <option value="closed">Closed</option>
+                </select>
+
+                <input type="datetime-local"
+                    id="createdAt" required>
+
+                <button type="submit">Evaluate Ticket</button>
+            </form>
+
+            <div id="evaluationResult"></div>
+        </section>
+
+        <section class="panel">
+            <h2>Escalation Alerts</h2>
+
+            <button id="refreshButton">Refresh Alerts</button>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ticket ID</th>
+                            <th>Age (Hours)</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="alertTable">
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
