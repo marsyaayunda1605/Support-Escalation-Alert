@@ -1,88 +1,241 @@
 ﻿<!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Support Escalation Alert</title>
-    <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cinema | Support Escalation</title>
+<style>
+:root {
+  --bg:#09090d;
+  --panel:#15151d;
+  --red:#c62838;
+  --gold:#d9ad62;
+  --muted:#92929f;
+  --white:#f7f3ed;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;background:var(--bg);color:var(--white);
+  font-family:Arial,sans-serif;
+}
+header{
+  padding:25px 6%;display:flex;justify-content:space-between;
+  align-items:center;border-bottom:1px solid #29232a;
+}
+.logo{font-size:23px;font-weight:bold;letter-spacing:2px}
+.logo span{color:var(--gold)}
+.status{color:#72d49a;font-size:13px}
+main{max-width:1200px;margin:40px auto;padding:0 25px}
+.hero{
+  padding:45px;border-radius:18px;
+  background:linear-gradient(110deg,#351019,#15151d 75%);
+  border:1px solid #54202b;margin-bottom:30px;
+}
+.hero small{color:var(--gold);letter-spacing:3px}
+h1{font-size:36px;margin:15px 0}
+.hero p{color:#c3b9bd;line-height:1.7}
+.stats{
+  display:grid;grid-template-columns:repeat(3,1fr);
+  gap:18px;margin-bottom:30px;
+}
+.card{
+  background:var(--panel);border:1px solid #292832;
+  border-radius:14px;padding:24px;
+}
+.card small{color:var(--muted)}
+.number{font-size:34px;font-weight:bold;margin-top:12px}
+.gold{color:var(--gold)}
+.red{color:#ff6574}
+.green{color:#72d49a}
+.content{
+  display:grid;grid-template-columns:1fr 1.3fr;gap:20px;
+}
+h2{font-size:19px;margin-top:0}
+label{display:block;margin:17px 0 8px;color:#c6c2c8;font-size:13px}
+input,select{
+  width:100%;padding:13px;border-radius:8px;
+  background:#0d0d14;border:1px solid #393541;
+  color:white;outline:none;
+}
+button{
+  padding:12px 18px;border:0;border-radius:8px;
+  cursor:pointer;font-weight:bold;
+  background:var(--red);color:white;
+}
+button:hover{filter:brightness(1.2)}
+.submit{width:100%;margin-top:22px}
+.alert{
+  padding:16px;margin-top:12px;border-radius:9px;
+  background:#20202a;border-left:3px solid var(--gold);
+}
+.alert small{color:var(--muted)}
+.alert button{margin:12px 7px 0 0;font-size:12px}
+.reject{background:#45404b}
+.empty{color:var(--muted);padding:25px 0}
+footer{text-align:center;color:#777;padding:40px;font-size:12px}
+@media(max-width:750px){
+  .stats{grid-template-columns:1fr}
+  .content{grid-template-columns:1fr}
+  h1{font-size:27px}
+  .hero{padding:25px}
+}
+</style>
 </head>
 <body>
+<header>
+  <div class="logo">CINEMA<span>+</span> SUPPORT</div>
+  <div class="status">● SYSTEM ONLINE</div>
+</header>
 
-    <header class="header">
-        <h1>Support Escalation Alert</h1>
-        <p>Customer Support Ticket Monitoring System</p>
-    </header>
+<main>
+<section class="hero">
+  <small>PREMIUM CONTROL ROOM</small>
+  <h1>Support Escalation Center</h1>
+  <p>
+    Every ticket has a story. Every unresolved issue deserves attention.
+    Monitor, evaluate, and approve support escalations from one dashboard.
+  </p>
+</section>
 
-    <main class="container">
+<section class="stats">
+  <div class="card">
+    <small>TOTAL ALERTS</small>
+    <div class="number gold" id="total">0</div>
+  </div>
+  <div class="card">
+    <small>WAITING APPROVAL</small>
+    <div class="number red" id="waiting">0</div>
+  </div>
+  <div class="card">
+    <small>APPROVED</small>
+    <div class="number green" id="approved">0</div>
+  </div>
+</section>
 
-        <section class="summary">
-            <div class="card">
-                <h3>Total Alerts</h3>
-                <p id="totalAlerts">0</p>
-            </div>
+<section class="content">
+  <div class="card">
+    <h2>🎟 Evaluate New Ticket</h2>
+    <form id="ticketForm">
+      <label>Ticket ID</label>
+      <input id="ticketId" placeholder="e.g. TICKET-001" required>
 
-            <div class="card">
-                <h3>Awaiting Approval</h3>
-                <p id="awaitingApproval">0</p>
-            </div>
+      <label>Ticket Status</label>
+      <select id="ticketStatus">
+        <option value="open">Open</option>
+        <option value="pending">Pending</option>
+        <option value="resolved">Resolved</option>
+        <option value="closed">Closed</option>
+      </select>
 
-            <div class="card">
-                <h3>Approved</h3>
-                <p id="approved">0</p>
-            </div>
+      <label>Created At</label>
+      <input type="datetime-local" id="createdAt" required>
 
-            <div class="card">
-                <h3>Rejected</h3>
-                <p id="rejected">0</p>
-            </div>
-        </section>
+      <button class="submit" type="submit">EVALUATE TICKET →</button>
+    </form>
+    <p id="result" style="color:var(--gold);font-size:13px"></p>
+  </div>
 
-        <section class="panel">
-            <h2>Ticket Evaluation</h2>
+  <div class="card">
+    <h2>🎬 Escalation Alerts</h2>
+    <div id="alertList"><p class="empty">Loading alerts...</p></div>
+  </div>
+</section>
+</main>
 
-            <form id="ticketForm">
-                <input type="text" id="ticketId"
-                    placeholder="Ticket ID" required>
+<footer>CINEMA+ SUPPORT CONTROL ROOM · POWERED BY FASTAPI</footer>
 
-                <select id="ticketStatus">
-                    <option value="open">Open</option>
-                    <option value="pending">Pending</option>
-                    <option value="resolved">Resolved</option>
-                    <option value="closed">Closed</option>
-                </select>
+<script>
+async function loadAlerts(){
+  try{
+    const response=await fetch('/alerts');
+    if(!response.ok) throw new Error('Cannot load alerts');
+    const alerts=await response.json();
+    const entries=Object.entries(alerts);
 
-                <input type="datetime-local"
-                    id="createdAt" required>
+    document.getElementById('total').textContent=entries.length;
+    document.getElementById('waiting').textContent=
+      entries.filter(([,a])=>a.status==='awaiting_approval').length;
+    document.getElementById('approved').textContent=
+      entries.filter(([,a])=>a.status==='approved').length;
 
-                <button type="submit">Evaluate Ticket</button>
-            </form>
+    const list=document.getElementById('alertList');
+    if(!entries.length){
+      list.innerHTML='<p class="empty">No alerts yet. All clear!</p>';
+      return;
+    }
 
-            <div id="evaluationResult"></div>
-        </section>
+    list.innerHTML=entries.map(([id,a])=>`
+      <div class="alert">
+        <strong>${escapeHTML(a.ticket_id)}</strong>
+        <p>Age: ${a.age_hours} hours</p>
+        <small>Status: ${escapeHTML(a.status)}</small>
+        ${a.status==='awaiting_approval'?`
+          <br>
+          <button onclick="approveAlert('${id}',true)">APPROVE</button>
+          <button class="reject" onclick="approveAlert('${id}',false)">REJECT</button>
+        `:''}
+      </div>
+    `).join('');
+  }catch(error){
+    document.getElementById('alertList').textContent=error.message;
+  }
+}
 
-        <section class="panel">
-            <h2>Escalation Alerts</h2>
+function escapeHTML(value){
+  return String(value).replace(/[&<>"']/g,c=>({
+    '&':'&amp;','<':'&lt;','>':'&gt;',
+    '"':'&quot;',"'":'&#39;'
+  })[c]);
+}
 
-            <button id="refreshButton">Refresh Alerts</button>
+document.getElementById('ticketForm').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const result=document.getElementById('result');
+  const localDate=document.getElementById('createdAt').value;
 
-            <div class="table-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Ticket ID</th>
-                            <th>Age (Hours)</th>
-                            <th>Status</th>
-                            <th>Action</th>
-                        </tr>
-                    </thead>
-                    <tbody id="alertTable">
-                    </tbody>
-                </table>
-            </div>
-        </section>
+  try{
+    const response=await fetch('/evaluate',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        ticket_id:document.getElementById('ticketId').value,
+        status:document.getElementById('ticketStatus').value,
+        created_at:new Date(localDate).toISOString()
+      })
+    });
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.detail||'Evaluation failed');
 
-    </main>
+    result.textContent=data.decision==='escalate'
+      ?'⚠ Ticket flagged! Waiting for human approval.'
+      :'✓ No escalation required.';
+    e.target.reset();
+    loadAlerts();
+  }catch(error){
+    result.textContent='Error: '+error.message;
+  }
+});
 
-    <script src="app.js"></script>
+async function approveAlert(id,approved){
+  try{
+    const response=await fetch('/approve/'+encodeURIComponent(id),{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({approved})
+    });
+    const data=await response.json();
+    if(!response.ok) throw new Error(data.detail||'Approval failed');
+    loadAlerts();
+  }catch(error){
+    alert(error.message);
+  }
+}
+
+document.getElementById('createdAt').value=
+  new Date(Date.now()-5*60*60*1000).toISOString().slice(0,16);
+
+loadAlerts();
+setInterval(loadAlerts,10000);
+</script>
 </body>
 </html>

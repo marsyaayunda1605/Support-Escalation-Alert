@@ -3,3 +3,12 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .env
+
+# Local database files
+*.db
+*.sqlite
+*.sqlite3
+
+# Backup files
+*.bak
+*.backup

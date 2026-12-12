@@ -1,15 +1,19 @@
-﻿from datetime import datetime, timezone
+﻿from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-app = FastAPI(title="Support Escalation Alert API")
+from backend.database import get_connection, init_db
 
-tickets = {}
-alerts = {}
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
 
-
+app = FastAPI(title="Support Escalation Alert API", lifespan=lifespan)
 class Ticket(BaseModel):
     ticket_id: str
     status: str
@@ -27,66 +31,133 @@ def health():
 
 @app.post("/evaluate")
 def evaluate(ticket: Ticket):
-    if ticket.ticket_id in tickets:
-        raise HTTPException(status_code=400, detail="Duplicate ticket event")
+    status = ticket.status.lower()
 
-    if ticket.status.lower() not in ["open", "pending", "resolved", "closed"]:
+    if status not in ["open", "pending", "resolved", "closed"]:
         raise HTTPException(status_code=422, detail="Invalid ticket status")
-
-    tickets[ticket.ticket_id] = ticket
 
     age_hours = (
         datetime.now(timezone.utc)
         - ticket.created_at.astimezone(timezone.utc)
     ).total_seconds() / 3600
 
-    should_escalate = (
-        ticket.status.lower() in ["open", "pending"]
-        and age_hours > 4
-    )
+    age_hours = round(age_hours, 2)
+
+    if age_hours < 0:
+        raise HTTPException(status_code=422, detail="Invalid ticket date")
+
+    should_escalate = status in ["open", "pending"] and age_hours > 4
+    decision = "escalate" if should_escalate else "no_escalation"
+
+    alert_id = str(uuid4()) if should_escalate else None
+
+    try:
+        with get_connection() as connection:
+            connection.execute(
+                """
+                INSERT INTO tickets
+                (ticket_id, status, created_at, age_hours, decision)
+                VALUES (?, ?, ?, ?, ?)
+                """,
+                (
+                    ticket.ticket_id,
+                    status,
+                    ticket.created_at.isoformat(),
+                    age_hours,
+                    decision,
+                ),
+            )
+
+            if should_escalate:
+                connection.execute(
+                    """
+                    INSERT INTO alerts
+                    (alert_id, ticket_id, status, age_hours, created_at)
+                    VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        alert_id,
+                        ticket.ticket_id,
+                        "awaiting_approval",
+                        age_hours,
+                        datetime.now(timezone.utc).isoformat(),
+                    ),
+                )
+
+    except Exception as error:
+        if "UNIQUE constraint failed" in str(error):
+            raise HTTPException(
+                status_code=400,
+                detail="Duplicate ticket event",
+            )
+        raise
 
     if should_escalate:
-        alert_id = str(uuid4())
-        alerts[alert_id] = {
-            "ticket_id": ticket.ticket_id,
-            "status": "awaiting_approval",
-            "age_hours": round(age_hours, 2),
-        }
-
         return {
             "decision": "escalate",
             "alert_id": alert_id,
             "requires_human_approval": True,
-            "age_hours": round(age_hours, 2),
+            "age_hours": age_hours,
         }
 
     return {
         "decision": "no_escalation",
         "reason": "Ticket is resolved, closed, or below threshold",
-        "age_hours": round(age_hours, 2),
+        "age_hours": age_hours,
     }
 
 
 @app.post("/approve/{alert_id}")
 def approve(alert_id: str, approval: Approval):
-    if alert_id not in alerts:
-        raise HTTPException(status_code=404, detail="Alert not found")
+    new_status = "approved" if approval.approved else "rejected"
 
-    if alerts[alert_id]["status"] != "awaiting_approval":
-        raise HTTPException(status_code=400, detail="Alert already processed")
+    with get_connection() as connection:
+        cursor = connection.execute(
+            """
+            UPDATE alerts
+            SET status = ?
+            WHERE alert_id = ? AND status = 'awaiting_approval'
+            """,
+            (new_status, alert_id),
+        )
 
-    alerts[alert_id]["status"] = "approved" if approval.approved else "rejected"
+        if cursor.rowcount == 0:
+            exists = connection.execute(
+                "SELECT alert_id FROM alerts WHERE alert_id = ?",
+                (alert_id,),
+            ).fetchone()
 
-    return {
-        "alert_id": alert_id,
-        "status": alerts[alert_id]["status"],
-    }
+            if not exists:
+                raise HTTPException(status_code=404, detail="Alert not found")
+
+            raise HTTPException(status_code=400, detail="Alert already processed")
+
+    return {"alert_id": alert_id, "status": new_status}
 
 
 @app.get("/alerts")
 def get_alerts():
-    return alerts
+    with get_connection() as connection:
+        rows = connection.execute(
+            "SELECT * FROM alerts ORDER BY created_at DESC"
+        ).fetchall()
+
+    return {
+        row["alert_id"]: {
+            "ticket_id": row["ticket_id"],
+            "status": row["status"],
+            "age_hours": row["age_hours"],
+        }
+        for row in rows
+    }
+
+
+app.mount(
+    "/dashboard",
+    StaticFiles(directory="frontend", html=True),
+    name="dashboard",
+)
+
 
 from fastapi.staticfiles import StaticFiles
-
-app.mount("/dashboard", StaticFiles(directory="frontend", html=True), name="dashboard")
+app.mount('/', StaticFiles(directory='frontend', html=True), name='frontend')

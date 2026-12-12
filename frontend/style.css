@@ -157,3 +157,22 @@ td {
         width: 94%;
     }
 }
+
+#ticketStatus {
+    display: block;
+    position: relative;
+    z-index: 10;
+    min-width: 180px;
+    min-height: 42px;
+    background-color: #ffffff;
+    color: #1e293b;
+    cursor: pointer;
+    pointer-events: auto;
+    opacity: 1;
+}
+
+#ticketStatus option {
+    background-color: #ffffff;
+    color: #1e293b;
+}
+
